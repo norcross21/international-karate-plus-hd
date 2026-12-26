@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#140812" />
+    <title>International Karate+ (IK+) — 2026 HD Remaster</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Top Lacquered Dojo Scoreboard HUD -->
+      <header class="dojo-hud" aria-label="Match Scoreboard">
+        <div class="hud-fighters">
+          <!-- Fighter 0: WHITE -->
+          <div class="fighter-card card-white" id="hud-f0">
+            <div class="fighter-top">
+              <span class="gi-dot dot-white"></span>
+              <span class="fighter-name" id="f0-name">P1 WHITE</span>
+              <span class="belt-pill" id="f0-belt">WHITE 1</span>
+            </div>
+            <div class="fighter-bottom">
+              <span class="fighter-score" id="f0-score">000000</span>
+              <div class="point-orbs" id="f0-orbs" aria-label="White round points"></div>
+            </div>
+          </div>
+
+          <!-- Center Clock & Round Emblem -->
+          <div class="hud-center">
+            <div class="round-label" id="hud-round">ROUND 1</div>
+            <div class="clock-display" id="hud-clock">30</div>
+            <div class="mode-badge" id="hud-speed">NORMAL</div>
+          </div>
+
+          <!-- Fighter 1: RED -->
+          <div class="fighter-card card-red" id="hud-f1">
+            <div class="fighter-top">
+              <span class="gi-dot dot-red"></span>
+              <span class="fighter-name" id="f1-name">RED AI</span>
+              <span class="belt-pill" id="f1-belt">WHITE 1</span>
+            </div>
+            <div class="fighter-bottom">
+              <span class="fighter-score" id="f1-score">000000</span>
+              <div class="point-orbs" id="f1-orbs" aria-label="Red round points"></div>
+            </div>
+          </div>
+
+          <!-- Fighter 2: BLUE -->
+          <div class="fighter-card card-blue" id="hud-f2">
+            <div class="fighter-top">
+              <span class="gi-dot dot-blue"></span>
+              <span class="fighter-name" id="f2-name">BLUE AI</span>
+              <span class="belt-pill" id="f2-belt">WHITE 1</span>
+            </div>
+            <div class="fighter-bottom">
+              <span class="fighter-score" id="f2-score">000000</span>
+              <div class="point-orbs" id="f2-orbs" aria-label="Blue round points"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Quick Controls Bar -->
+        <div class="hud-toolbar">
+          <button class="tool-btn accent-btn" id="btn-mode-1p" title="1 Player Match (F1)">1P</button>
+          <button class="tool-btn" id="btn-mode-2p" title="2 Player Local Versus (F2)">2P</button>
+          <button class="tool-btn" id="btn-bonus-balls" title="Play Bonus Round 1: Deflect Bouncing Balls">Balls</button>
+          <button class="tool-btn" id="btn-bonus-bombs" title="Play Bonus Round 2: Kick Bombs">Bombs</button>
+          <button class="tool-btn" id="btn-gfx-toggle" title="Toggle 2026 HD / 1988 Amiga Classic (Tab)">HD</button>
+          <button class="tool-btn" id="btn-crt-toggle" title="Toggle CRT Scanlines">CRT</button>
+          <button class="tool-btn active" id="btn-music-toggle" title="Toggle Dave Lowe Soundtrack (F3)">BGM</button>
+          <button class="tool-btn active" id="btn-sfx-toggle" title="Toggle 1988 Amiga PCM SFX (F4)">SFX</button>
+          <button class="tool-btn" id="btn-trousers" title="Archer Maclean Trousers Easter Egg (T)">T!</button>
+          <button class="tool-btn" id="btn-moves-modal" title="16 Moves & Secret Codes Guide">Moves</button>
+          <button class="tool-btn" id="btn-hof-modal" title="Hall of Fame & Belt Ranks">Top</button>
+          <button class="tool-btn" id="btn-pause" title="Pause Match (Space)">Pause</button>
+        </div>
+      </header>
+
+      <!-- Main Dojo Canvas Stage -->
+      <main class="stage-area">
+        <div class="canvas-frame" id="canvas-frame">
+          <canvas id="game-canvas" width="1280" height="800"></canvas>
+
+          <!-- Stunning Interactive Title Screen Overlay (floats cleanly over live 3-AI dojo exhibition!) -->
+          <section class="overlay-card" id="title-overlay" aria-label="Title Screen">
+            <div class="title-crest">
+              <span class="title-kicker">1988 ARCHER MACLEAN CLASSIC • 2026 HD REMASTER</span>
+              <h1 class="title-logo">
+                <span class="logo-ik">IK</span><span class="logo-plus">+</span>
+              </h1>
+              <p class="title-subtitle">INTERNATIONAL KARATE PLUS</p>
+            </div>
+
+            <div class="title-actions">
+              <button class="hero-btn primary" id="start-1p-btn">
+                <span class="btn-main">1 PLAYER TOURNAMENT</span>
+                <span class="btn-sub">White Gi vs Red &amp; Blue Masters (F1)</span>
+              </button>
+              <button class="hero-btn secondary" id="start-2p-btn">
+                <span class="btn-main">2 PLAYER VERSUS</span>
+                <span class="btn-sub">P1 White + P2 Red vs Blue AI (F2)</span>
+              </button>
+              <div class="title-mini-row">
+                <button class="mini-btn" id="title-bonus-balls">Bonus: Balls</button>
+                <button class="mini-btn" id="title-bonus-bombs">Bonus: Bombs</button>
+                <button class="mini-btn" id="title-toggle-gfx">Mode: 2026 HD</button>
+                <button class="mini-btn" id="title-moves-btn">16 Moves &amp; Codes</button>
+              </div>
+            </div>
+
+            <div class="title-footer-hints">
+              <span>Arrows / WASD + Space (Fire) • J Punch • K Kick • L Flip • Tab HD/1988 • Type FISH / BIRD / PERI / PAC!</span>
+            </div>
+          </section>
+
+          <!-- Pause / Freeze Overlay -->
+          <section class="overlay-card compact hidden" id="pause-overlay" aria-label="Paused">
+            <h2 class="modal-title" id="pause-title">DOJO PAUSED</h2>
+            <p class="modal-sub">Press Space to resume, Tab for 1988 Amiga Mode, or T for a surprise!</p>
+            <div class="modal-btn-row">
+              <button class="hero-btn primary" id="resume-btn">RESUME FIGHT</button>
+              <button class="hero-btn secondary" id="pause-title-btn">TITLE SCREEN</button>
+            </div>
+          </section>
+
+          <!-- Game Over / Hall of Fame Entry Overlay -->
+          <section class="overlay-card compact hidden" id="gameover-overlay" aria-label="Tournament Complete">
+            <span class="title-kicker">TOURNAMENT COMPLETE</span>
+            <h2 class="modal-title" id="gameover-heading">FINAL SCORE</h2>
+            <div class="gameover-stats" id="gameover-stats"></div>
+            <form id="hof-form" class="hof-form">
+              <input
+                type="text"
+                id="hof-name-input"
+                maxlength="12"
+                placeholder="YOUR NAME"
+                aria-label="Enter name for Hall of Fame"
+              />
+              <button type="submit" class="hero-btn primary">SAVE SCORE</button>
+            </form>
+            <div class="modal-btn-row">
+              <button class="mini-btn" id="gameover-retry-btn">FIGHT AGAIN</button>
+              <button class="mini-btn" id="gameover-title-btn">TITLE SCREEN</button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Mobile Portrait Quick Martial Arts Reference Strip (hidden on desktop & landscape) -->
+      <div class="portrait-combo-bar" aria-label="Quick Move Reference">
+        <span><strong>→+KICK</strong> Flying Kick</span>
+        <span><strong>↑+KICK</strong> Splits</span>
+        <span><strong>SWEEP</strong> Low KO</span>
+        <span><strong>FLIP</strong> Backflip</span>
+      </div>
+
+      <!-- Mobile Touch Controls Dock (Unified Continuous Thumb-Slide D-Pad + 4-Button Fighting Arc) -->
+      <section class="touch-dock" id="touch-dock" aria-label="Touch Controls">
+        <div class="touch-left">
+          <div class="dpad-pad" id="touch-dpad" aria-label="8-Way Directional Pad">
+            <div class="dpad-ring"></div>
+            <span class="dpad-arrow up">▲</span>
+            <span class="dpad-arrow down">▼</span>
+            <span class="dpad-arrow left">◀</span>
+            <span class="dpad-arrow right">▶</span>
+            <div class="dpad-thumb" id="dpad-thumb"></div>
+          </div>
+        </div>
+
+        <div class="touch-mid-pills">
+          <button class="touch-pill" id="touch-trousers-btn">T!</button>
+          <button class="touch-pill" id="touch-gfx-btn">1988</button>
+          <button class="touch-pill" id="touch-pause-btn">II</button>
+        </div>
+
+        <div class="touch-right">
+          <div class="action-grid">
+            <button class="act-btn act-fire" data-act="fire">FIRE</button>
+            <button class="act-btn act-kick" data-act="kick">KICK</button>
+            <button class="act-btn act-sweep" data-act="sweep">SWEEP</button>
+            <button class="act-btn act-flip" data-act="flip">FLIP</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 16 Moves & Authentic 1988 Secret Codes Reference Modal -->
+      <div class="modal-backdrop hidden" id="moves-modal" role="dialog" aria-modal="true">
+        <div class="modal-panel">
+          <div class="modal-head">
+            <h2>16 KARATE MOVES &amp; 1988 EASTER EGGS</h2>
+            <button class="close-btn" id="close-moves-modal" aria-label="Close">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="guide-cols">
+              <div>
+                <h3>Classic 8-Way + Fire (or Quick Keys)</h3>
+                <ul class="move-list">
+                  <li><strong>Flying Side Kick (1000 • Full)</strong><span>Up+Fwd + Fire / Fwd + K</span></li>
+                  <li><strong>Double Splits (1000 • Full)</strong><span>Up + Fire / Up + K (hits BOTH!)</span></li>
+                  <li><strong>High Roundhouse (800 • Full)</strong><span>Fwd + Fire (close) / K</span></li>
+                  <li><strong>Spinning Back Kick (800 • Full)</strong><span>Back + Fire / Back + K</span></li>
+                  <li><strong>Headbutt Smash (600 • Full)</strong><span>Up + Fire (close) / Up + J</span></li>
+                  <li><strong>Side Thrust Kick (400 • Half)</strong><span>Fwd + Fire / K</span></li>
+                  <li><strong>Low Foot Sweep (400 • Half + KO)</strong><span>Down+Fwd + Fire / Down + K</span></li>
+                  <li><strong>Low Lunge Punch (400 • Half)</strong><span>Down + Fire / Down + J</span></li>
+                  <li><strong>High Punch / Low Kick (200)</strong><span>Fire / J or Down+Back+Fire</span></li>
+                  <li><strong>Backflip / Somersault / Block</strong><span>Up+Back / Up+Fwd / Back or L</span></li>
+                </ul>
+              </div>
+              <div>
+                <h3>2P Controls &amp; Authentic 1988 Codes</h3>
+                <p class="guide-note">
+                  <strong>P1 (White):</strong> Arrows or WASD + Space (Fire) • J Punch • K Kick • L Flip<br />
+                  <strong>P2 (Red):</strong> Arrows + Enter/Numpad0 (Fire) or I/O/P (when in 2P mode P1 uses WASD + F/G/H!)
+                </p>
+                <h3>Live Shortcuts &amp; Secret Codes</h3>
+                <ul class="code-list">
+                  <li><code>Tab</code> Toggle 2026 HD / 1988 Amiga Bitplanes</li>
+                  <li><code>M</code> Toggle 2026 Stereo / 1988 Amiga Paula Audio</li>
+                  <li><code>T</code> Drop Trousers when idle!</li>
+                  <li><code>S</code> Cycle Shadow Tint • <code>*</code> Cycle Harbor Ripples</li>
+                  <li><code>B</code> Swap Bonus Shield • <code>F6–F10</code> Speed Presets</li>
+                  <li><code>FISH</code> <code>BIRD</code> <code>PERI</code> <code>PAC</code> Spawn Harbor Cameos!</li>
+                  <li><code>FREZ</code> Photo Freeze • <code>FAST</code> Turbo • <code>FILT</code> A500 Filter • <code>GERM</code> Deutsch</li>
+                  <li><code>ARCH</code> <code>DATE</code> <code>SLAN</code> <code>JUMP</code> <code>JACQ</code> <code>SUNL</code> Secret Messages!</li>
+                </ul>
+                <div class="egg-trigger-row">
+                  <button class="mini-btn" data-egg="FISH">Try FISH</button>
+                  <button class="mini-btn" data-egg="BIRD">Try BIRD</button>
+                  <button class="mini-btn" data-egg="PERI">Try PERI</button>
+                  <button class="mini-btn" data-egg="PAC">Try PAC</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hall of Fame & Belt Ranks Modal -->
+      <div class="modal-backdrop hidden" id="hof-modal" role="dialog" aria-modal="true">
+        <div class="modal-panel">
+          <div class="modal-head">
+            <h2>HALL OF FAME &amp; 24 BELT RANKS</h2>
+            <button class="close-btn" id="close-hof-modal" aria-label="Close">✕</button>
+          </div>
+          <div class="modal-body">
+            <table class="hof-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>MASTER</th>
+                  <th>BELT</th>
+                  <th>SCORE</th>
+                </tr>
+              </thead>
+              <tbody id="hof-table-body"></tbody>
+            </table>
+            <p class="guide-note">
+              Authentic 1988 Amiga Belt Progression: White (0–7.5k) → Yellow (10k–15k) → Green (18k–24k) → Purple (26k–34k) → Brown (38k–47k) → Black 1–8 (50k–100k) → <strong>8MEGAHERO (125,000+)</strong>!
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
