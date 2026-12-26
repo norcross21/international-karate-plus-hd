@@ -149,23 +149,30 @@
         </div>
       </main>
 
-      <!-- Mobile Portrait Quick Martial Arts Reference Strip (hidden on desktop & landscape) -->
-      <div class="portrait-combo-bar" aria-label="Quick Move Reference">
-        <span><strong>→+KICK</strong> Flying Kick</span>
-        <span><strong>↑+KICK</strong> Splits</span>
-        <span><strong>SWEEP</strong> Low KO</span>
-        <span><strong>FLIP</strong> Backflip</span>
+      <!-- Mobile Portrait Live Tappable Signature Move Strip (hidden on desktop, landscape & Bonus Balls) -->
+      <div class="portrait-combo-bar" id="portrait-combo-bar" aria-label="One-Tap Signature Kung Fu Moves">
+        <button type="button" class="combo-chip" data-macro="flying_kick">⚡ FLY KICK</button>
+        <button type="button" class="combo-chip" data-macro="splits_kick">★ SPLITS</button>
+        <button type="button" class="combo-chip" data-macro="headbutt">💥 HEADBUTT</button>
+        <button type="button" class="combo-chip" data-macro="block_high">🛡 GUARD</button>
+      </div>
+      <div class="portrait-shield-banner hidden" id="portrait-shield-banner">
+        🛡 TAP SHIELD QUADRANT OR AIM STICK TO DEFLECT BOUNCING BALLS!
       </div>
 
-      <!-- Mobile Touch Controls Dock (Unified Continuous Thumb-Slide D-Pad + 4-Button Fighting Arc) -->
+      <!-- Mobile Touch Controls Dock (Unified Continuous 8-Way Stick + Adaptive Kung Fu / Bonus Pad) -->
       <section class="touch-dock" id="touch-dock" aria-label="Touch Controls">
         <div class="touch-left">
-          <div class="dpad-pad" id="touch-dpad" aria-label="8-Way Directional Pad">
+          <div class="dpad-pad" id="touch-dpad" aria-label="8-Way Fighting Stick">
             <div class="dpad-ring"></div>
-            <span class="dpad-arrow up">▲</span>
-            <span class="dpad-arrow down">▼</span>
-            <span class="dpad-arrow left">◀</span>
-            <span class="dpad-arrow right">▶</span>
+            <span class="dpad-arrow up" data-dir="u">▲</span>
+            <span class="dpad-arrow diag-ur" data-dir="ur">◥</span>
+            <span class="dpad-arrow right" data-dir="r">▶</span>
+            <span class="dpad-arrow diag-dr" data-dir="dr">◢</span>
+            <span class="dpad-arrow down" data-dir="d">▼</span>
+            <span class="dpad-arrow diag-dl" data-dir="dl">◣</span>
+            <span class="dpad-arrow left" data-dir="l">◀</span>
+            <span class="dpad-arrow diag-ul" data-dir="ul">◤</span>
             <div class="dpad-thumb" id="dpad-thumb"></div>
           </div>
         </div>
@@ -177,11 +184,32 @@
         </div>
 
         <div class="touch-right">
-          <div class="action-grid">
-            <button class="act-btn act-fire" data-act="fire">FIRE</button>
-            <button class="act-btn act-kick" data-act="kick">KICK</button>
-            <button class="act-btn act-sweep" data-act="sweep">SWEEP</button>
-            <button class="act-btn act-flip" data-act="flip">FLIP</button>
+          <!-- Standard Combat & Bomb Bonus 4-Button Fighting Arc -->
+          <div class="action-grid" id="touch-combat-grid">
+            <button class="act-btn act-kick" data-act="kick" id="touch-btn-kick">
+              <span class="act-lbl">KICK</span>
+              <span class="act-sub">HIGH/FLY</span>
+            </button>
+            <button class="act-btn act-punch" data-act="punch">
+              <span class="act-lbl">PUNCH</span>
+              <span class="act-sub">JAB/HEAD</span>
+            </button>
+            <button class="act-btn act-sweep" data-act="sweep">
+              <span class="act-lbl">SWEEP</span>
+              <span class="act-sub">LOW KO</span>
+            </button>
+            <button class="act-btn act-flip" data-act="flip">
+              <span class="act-lbl">FLIP</span>
+              <span class="act-sub">DODGE</span>
+            </button>
+          </div>
+
+          <!-- Smart Adaptive Bonus Round 1 (Bouncing Balls) Direct 4-Quadrant Shield Pad -->
+          <div class="action-grid shield-grid hidden" id="touch-shield-grid">
+            <button class="act-btn act-shield" data-shield="ul"><span class="act-lbl">↖ HI</span><span class="act-sub">LEFT</span></button>
+            <button class="act-btn act-shield" data-shield="ur"><span class="act-lbl">↗ HI</span><span class="act-sub">RIGHT</span></button>
+            <button class="act-btn act-shield" data-shield="dl"><span class="act-lbl">↙ LO</span><span class="act-sub">LEFT</span></button>
+            <button class="act-btn act-shield" data-shield="dr"><span class="act-lbl">↘ LO</span><span class="act-sub">RIGHT</span></button>
           </div>
         </div>
       </section>

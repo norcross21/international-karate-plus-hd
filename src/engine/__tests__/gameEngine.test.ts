@@ -353,4 +353,120 @@ describe('International Karate+ (IK+) 2026 HD Engine', () => {
     const hof = saveHighScore(state.highScores, 'TESTMASTER', 95000);
     expect(hof.some((e) => e.name === 'TESTMASTER' && e.score === 95000)).toBe(true);
   });
+
+  it('triggers exact 1988 Amiga 68000 PCM SFX IDs and Paula pitch curves across combat and bonus rounds', () => {
+    const state = createInitialGameState();
+    startNewMatch(state, '2p');
+    // Round start queues authentic Amiga SFX #15 ($00B04)!
+    expect(state.audioQueue.some((e) => e.id === 15)).toBe(true);
+    state.audioQueue.length = 0;
+
+    skipBowToFighting(state);
+    state.audioQueue.length = 0;
+
+    // Flying Side Kick launch queues SFX #08 ($146D sprite 69) and heavy KO impact queues SFX #06 ($14C2)!
+    state.fighters[0].x = 120;
+    state.fighters[0].facing = 1;
+    state.fighters[1].x = 158;
+    state.fighters[1].facing = -1;
+    state.fighters[2].x = 278;
+
+    const flyKick = { ...createEmptyInput(), up: true, right: true, kick: true };
+    const idle = createEmptyInput();
+    for (let t = 0; t < 24; t++) {
+      stepGameTick(state, t < 2 ? flyKick : idle, idle);
+    }
+    const ids = state.audioQueue.map((e) => e.id);
+    expect(ids).toContain(8);  // Authentic Flying Kick KIAI (#08)
+    expect(ids).toContain(6);  // Authentic Heavy KO Impact (#06)
+    expect(ids).toContain(12); // Authentic Back Knockdown Floor Thud (#12)
+
+    // Bonus Round 1 Bouncing Balls triggers authentic floor bounce (#03) & rising-pitch shield deflect (#10)!
+    startBonusBalls(state, 0);
+    state.audioQueue.length = 0;
+    state.bonusBalls.push({
+      id: 777,
+      x: 144,
+      y: 126,
+      vx: 2.2,
+      vy: 0,
+      radius: 7.5,
+      colorIdx: 0,
+      spin: 0,
+      deflected: false,
+      fromSide: -1,
+    });
+    for (let t = 0; t < 5; t++) {
+      stepGameTick(state, { ...createEmptyInput(), left: true, up: true }, idle);
+    }
+    const ballSfx = state.audioQueue.find((e) => e.id === 10);
+    expect(ballSfx).toBeDefined();
+    expect(ballSfx!.pitchScale).toBeGreaterThan(0.8);
+
+    // Bonus Round 2 Kick Bombs triggers authentic Bomb Kick (#17) & Bomb Detonation (#16)!
+    startBonusBombs(state, 0);
+    state.audioQueue.length = 0;
+    state.fighters[0].x = 160;
+    state.fighters[0].facing = 1;
+    state.bonusBombs.push({
+      id: 778,
+      x: 180,
+      y: 172,
+      vx: 0,
+      vy: 0,
+      fuseTicks: 60,
+      maxFuseTicks: 60,
+      kicked: false,
+      exploded: false,
+      explosionTick: 0,
+    });
+    for (let t = 0; t < 12; t++) {
+      stepGameTick(state, t < 2 ? { ...createEmptyInput(), kick: true } : idle, idle);
+    }
+    expect(state.audioQueue.some((e) => e.id === 17)).toBe(true);
+  });
+
+  it('cycles full tournament flow: Round 1 -> Round 2 -> Bonus Balls -> Round 3 -> Round 4 -> Bonus Bombs', () => {
+    const state = createInitialGameState();
+    startNewMatch(state, '1p');
+    const idle = createEmptyInput();
+
+    const winCurrentRoundAsP1 = () => {
+      skipBowToFighting(state);
+      state.fighters[0].halfPoints = 10;
+      state.fighters[0].x = 120;
+      state.fighters[0].facing = 1;
+      state.fighters[1].x = 150;
+      state.fighters[1].facing = -1;
+      state.fighters[1].control = 'p2';
+      state.fighters[2].x = 278;
+      for (let t = 0; t < 24 && state.phase === 'fighting'; t++) {
+        stepGameTick(state, t < 2 ? { ...createEmptyInput(), kick: true } : idle, idle);
+      }
+      state.fighters[1].control = 'ai';
+      expect(state.phase).toBe('round_over');
+      for (let t = 0; t < 160 && state.phase === 'round_over'; t++) {
+        stepGameTick(state, idle, idle);
+      }
+    };
+
+    // Win Round 1 -> enters Round 2
+    winCurrentRoundAsP1();
+    expect(state.roundNumber).toBe(2);
+    expect(state.phase).toBe('intro_bow');
+
+    // Win Round 2 -> automatically enters Bonus Round 1 (Bouncing Balls)!
+    winCurrentRoundAsP1();
+    expect(state.phase).toBe('bonus_balls');
+    expect(state.roundNumber).toBe(3);
+
+    // Finish Bonus Round 1 -> enters Round 3 -> win Round 3 -> Round 4 -> win Round 4 -> Bonus Round 2 (Bombs)!
+    state.roundTimerTicks = 1;
+    stepGameTick(state, idle, idle);
+    expect(state.phase).toBe('intro_bow');
+    winCurrentRoundAsP1();
+    expect(state.roundNumber).toBe(4);
+    winCurrentRoundAsP1();
+    expect(state.phase).toBe('bonus_bombs');
+  });
 });

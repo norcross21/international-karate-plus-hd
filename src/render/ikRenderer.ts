@@ -3,21 +3,110 @@ import type { BonusBall, BonusBomb, FighterState, HarborEasterEgg, IKGameState }
 import { HD_H, HD_W } from './hdDojoBackdrop';
 
 const AMIGA_CELL = 76;
-const HD_CELL = 228;
-const SHEET_COLS = 12;
+const AMIGA_COLS = 12;
+
+// Compiled photorealistic 32-pose sheets (2048x1024 = 8x4 cells of 256x256 RGBA)
+const PHOTO_CELL = 256;
+const PHOTO_COLS = 8;
 
 /**
- * Top 15px (60px in HD) of the 1988 Amiga 320x200 screen was a blank black HUD strip.
- * Cropping srcY=15..200 (HD 60..800) to fill 0..800 makes BOTH 2026 HD and 1988 Amiga
- * Classic fill 100% of the dojo frame with zero black letterbox bars!
+ * Top 15px of the raw 1988 Amiga 320x200 screen was a blank black HUD strip.
+ * Cropping srcY=15..200 to fill 0..800 makes 1988 Amiga Classic fill 100% of
+ * the frame with zero black letterbox bars!
+ * (The 2026 photorealistic hd_dojo_bg.png is already framed full-bleed 1280x800.)
  */
 const CROP_AMIGA_Y = 15;
 const CROP_AMIGA_H = 185;
-const CROP_HD_Y = CROP_AMIGA_Y * 4;
-const CROP_HD_H = CROP_AMIGA_H * 4;
 
 function arenaYToCanvas(arenaY: number): number {
   return ((arenaY - CROP_AMIGA_Y) / CROP_AMIGA_H) * HD_H;
+}
+
+/**
+ * Exact mapping from 1988 Amiga sprite IDs ($48220) to our 32 photorealistic
+ * live-action Kung Fu & Sensei poses (photo_fighters_{white,red,blue}.png).
+ */
+const AMIGA_TO_PHOTO_IDX: Record<number, number> = {
+  // Stance & Footwork
+  0: 0,
+  1: 1,
+  2: 2,
+  3: 1,
+  5: 1,
+  12: 1,
+  13: 1,
+  // Punches & Kicks
+  20: 3, // High Punch
+  17: 14,
+  18: 4, // Low Lunge Punch
+  14: 5, // Side Thrust Kick
+  15: 5,
+  16: 6, // High Roundhouse Kick
+  21: 7, // Low Shin Kick
+  32: 8, // Foot Sweep
+  69: 9, // Flying Side Kick
+  67: 10,
+  68: 10, // Double Splits Kick
+  6: 5,
+  7: 11, // Spinning Back Kick
+  60: 2,
+  61: 12,
+  // Close Strikes, Guards & Bow
+  4: 12,
+  26: 1,
+  27: 12, // Headbutt Smash
+  19: 13, // High Block
+  33: 14, // Crouch / Low Block
+  34: 14,
+  48: 15,
+  49: 15, // Ceremonial Bow
+  // Acrobatics & Jumps
+  22: 16, // Jump Tuck
+  23: 16,
+  28: 16,
+  66: 16,
+  8: 17,
+  9: 17, // Somersault 1 (Handstand Arch)
+  10: 18, // Somersault 2 (Handstand Vertical)
+  11: 19,
+  29: 19,
+  30: 19, // Backflip
+  31: 17,
+  // Hit Stun, Knockdowns, Recovery, Trousers Drop & Victory
+  25: 20, // Hit Recoil
+  36: 20,
+  40: 20,
+  41: 21, // Knocked Back Air
+  42: 21,
+  43: 22, // Knocked Back Flat
+  44: 20,
+  45: 23,
+  46: 23, // Knocked Face Air
+  47: 24, // Knocked Face Flat
+  52: 25,
+  54: 25, // Getting Up
+  55: 25,
+  50: 0,
+  51: 26,
+  64: 26, // Trousers Dropped!
+  24: 27, // Victory Salute
+  // Sensei Judge
+  70: 28,
+  71: 29,
+  72: 30,
+  82: 31,
+  83: 31,
+};
+
+function resolvePhotoPose(f: FighterState): number {
+  if (f.move === 'block_high') return 13;
+  if (f.move === 'block_low' || f.move === 'crouch') return 14;
+  if (f.move === 'celebrate') return 27;
+  if (f.move === 'bow') return 15;
+  if (f.move === 'trousers_drop') {
+    return f.amigaSprite === 50 ? 0 : 26;
+  }
+  return AMIGA_TO_PHOTO_IDX[f.amigaSprite] ?? 0;
 }
 
 const BALL_COLORS = [
@@ -32,17 +121,20 @@ const BALL_COLORS = [
 
 /**
  * Master Dual-Mode International Karate+ (IK+) Renderer:
- *  - 'hd': 2026 High-Definition Remaster of the real original 1988 Kung Fu Fighters
- *          (`hd_sprites_{white,red,blue}.png`, 228x228 cel-shaded + sunset rim-lit) &
- *          remastered 1280x800 Seaside Torii Dojo (`hd_dojo_bg.png`) + live atmospheric
- *          lighting, shimmering harbor ripples, flickering pedestal lanterns, kinetic
- *          kung-fu motion trails, impact shockwaves, and drifting sakura petals!
- *  - 'amiga': 100% Authentic 1988 Commodore Amiga Pixel-Art Classic (`amiga_dojo_bg.png`
- *             & `amiga_sprites_{white,red,blue}.png`) with optional CRT scanlines!
+ *  - 'hd': 2026 Photorealistic High-Definition Remaster built directly from
+ *          Archer Maclean's 1988 Amiga layout & poses:
+ *          - 1280x800 35mm Seaside Torii Sunset Dojo (`hd_dojo_bg.png`)
+ *          - 2048x1024 photorealistic live-action Kung Fu Masters & Sensei
+ *            (`photo_fighters_{white,red,blue}.png`) with true woven cotton
+ *            gi lighting, grounded sunset flagstone shadows, living sunset
+ *            water sparkles, flickering lantern warmth, and kinetic impacts.
+ *  - 'amiga': 100% Authentic 1988 Commodore Amiga Pixel-Art Classic
+ *             (`amiga_dojo_bg.png` & `amiga_sprites_{white,red,blue}.png`)
+ *             available at any instant via Tab!
  */
 export class IKRenderer {
   private hdBg: HTMLImageElement | null = null;
-  private hdSprites: Record<'white' | 'red' | 'blue', HTMLImageElement | null> = {
+  private photoSprites: Record<'white' | 'red' | 'blue', HTMLImageElement | null> = {
     white: null,
     red: null,
     blue: null,
@@ -67,21 +159,21 @@ export class IKRenderer {
       img.src = src;
     };
 
-    // Load 2026 HD Remastered Kung Fu & Dojo Assets (priority!)
+    // 2026 Photorealistic HD Remaster Assets (priority!)
     loadImg('./assets/hd_dojo_bg.png', (img) => {
       this.hdBg = img;
     });
-    loadImg('./assets/hd_sprites_white.png', (img) => {
-      this.hdSprites.white = img;
+    loadImg('./assets/photo_fighters_white.png', (img) => {
+      this.photoSprites.white = img;
     });
-    loadImg('./assets/hd_sprites_red.png', (img) => {
-      this.hdSprites.red = img;
+    loadImg('./assets/photo_fighters_red.png', (img) => {
+      this.photoSprites.red = img;
     });
-    loadImg('./assets/hd_sprites_blue.png', (img) => {
-      this.hdSprites.blue = img;
+    loadImg('./assets/photo_fighters_blue.png', (img) => {
+      this.photoSprites.blue = img;
     });
 
-    // Load Authentic 1988 Amiga Pixel-Art Classic Assets (instant Tab toggle!)
+    // Authentic 1988 Amiga Pixel-Art Classic Assets (instant Tab toggle!)
     loadImg('./assets/amiga_dojo_bg.png', (img) => {
       this.amigaBg = img;
     });
@@ -126,67 +218,73 @@ export class IKRenderer {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    // 1. Remastered 2026 HD Seaside Torii Dojo Backdrop (cropped seamlessly to fill 1280x800!)
+    // 1. Full-bleed 1280x800 Photorealistic 35mm Seaside Torii Sunset Dojo!
     if (this.hdBg) {
-      ctx.drawImage(this.hdBg, 0, CROP_HD_Y, HD_W, CROP_HD_H, 0, 0, HD_W, HD_H);
+      ctx.drawImage(this.hdBg, 0, 0, HD_W, HD_H);
     } else {
       ctx.fillStyle = '#1b0916';
       ctx.fillRect(0, 0, HD_W, HD_H);
     }
 
-    const t = state.tick * 0.02;
+    const t = state.tick * 0.022;
     const ripple = RIPPLE_PALETTES[state.rippleColorIdx] ?? RIPPLE_PALETTES[0];
 
-    // 2. Subtle Living Volumetric Sunset Rays & Sun Pulse centered on the Torii Sun!
+    // 2. Subtle Camera-Grade Sunset Lens Bloom centered cleanly on the Torii sun (640, 248)
     const sunCx = HD_W * 0.5;
-    const sunCy = arenaYToCanvas(69.5);
-    const pulse = 0.88 + Math.sin(t * 1.6) * 0.12;
+    const sunCy = 248;
+    const pulse = 0.92 + Math.sin(t * 1.4) * 0.08;
     ctx.save();
-    const glow = ctx.createRadialGradient(sunCx, sunCy, 12, sunCx, sunCy, 240 * pulse);
-    glow.addColorStop(0, 'rgba(255, 250, 200, 0.34)');
-    glow.addColorStop(0.42, 'rgba(251, 146, 60, 0.12)');
+    ctx.globalCompositeOperation = 'lighter';
+    const glow = ctx.createRadialGradient(sunCx, sunCy, 8, sunCx, sunCy, 190 * pulse);
+    glow.addColorStop(0, 'rgba(255, 248, 200, 0.24)');
+    glow.addColorStop(0.4, 'rgba(251, 146, 60, 0.09)');
     glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(sunCx - 260, 0, 520, sunCy + 200);
-    ctx.restore();
+    ctx.fillRect(sunCx - 210, 40, 420, 420);
 
-    // 3. Animated Shimmering Harbor Water Ripples & Sun Reflection Column (* key cycles palette!)
-    ctx.save();
-    const waterTop = arenaYToCanvas(80);
-    const waterBot = arenaYToCanvas(104);
-    const rows = 14;
+    // 3. Delicate Living Harbor Water Sparkles (* key cycles ripple palette!)
+    const waterTop = 282;
+    const waterBot = 374;
+    const rows = 11;
     for (let r = 0; r < rows; r++) {
       const frac = r / rows;
       const wy = waterTop + frac * (waterBot - waterTop);
-      const wave = Math.sin(t * 2.5 + r * 0.72);
-      const colW = 42 + frac * 116 + wave * 16;
+      const wave = Math.sin(t * 2.4 + r * 0.78);
+      const colW = 30 + frac * 94 + wave * 12;
       ctx.fillStyle = r % 2 === 0 ? ripple.shimmer : ripple.accent;
-      ctx.globalAlpha = Math.max(0.22, 0.72 - frac * 0.32);
+      ctx.globalAlpha = Math.max(0.12, 0.34 - frac * 0.14);
       ctx.beginPath();
-      ctx.roundRect(sunCx - colW * 0.5 + wave * 6, wy, colW, 3.2, 2);
+      ctx.roundRect(sunCx - colW * 0.5 + wave * 5, wy, colW, 2.2, 2);
       ctx.fill();
 
-      // Gentle horizontal harbor glints across bay
-      const glintX = ((r * 197 + state.tick * (0.45 + (r % 3) * 0.18)) % (HD_W - 180)) + 90;
-      ctx.globalAlpha = 0.2;
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(glintX, wy + 1, 24 + (r % 4) * 14, 1.8);
+      // Tiny sparkling sun glints drifting gently across the bay
+      const glintX = ((r * 211 + state.tick * (0.38 + (r % 3) * 0.15)) % (HD_W - 240)) + 120;
+      ctx.globalAlpha = 0.14 + Math.abs(wave) * 0.08;
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillRect(glintX, wy + 1, 16 + (r % 3) * 10, 1.4);
     }
-    ctx.restore();
 
-    // 4. Warm Flickering Candle Halos over the 6 Carved Stone Pedestals
-    const flicker = 0.85 + Math.sin(t * 7.2) * 0.15;
-    const pedXs = [48, 194, 342, 938, 1086, 1232];
-    const pedY = arenaYToCanvas(131);
-    ctx.save();
-    for (let i = 0; i < pedXs.length; i++) {
-      const g = ctx.createRadialGradient(pedXs[i], pedY, 2, pedXs[i], pedY, 30 * flicker);
-      g.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
-      g.addColorStop(0.55, 'rgba(251, 146, 60, 0.14)');
+    // 4. Warm Flickering Candlelight inside the 6 Mossy Stone Tōrō Lantern Openings
+    const flicker = 0.86 + Math.sin(t * 7.8) * 0.14;
+    const lanternXs = [48, 192, 336, 944, 1088, 1232];
+    const lanternY = 568;
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < lanternXs.length; i++) {
+      const fLocal = flicker * (0.94 + Math.sin(t * 6.3 + i * 1.7) * 0.06);
+      const g = ctx.createRadialGradient(
+        lanternXs[i],
+        lanternY,
+        2,
+        lanternXs[i],
+        lanternY,
+        34 * fLocal
+      );
+      g.addColorStop(0, 'rgba(255, 240, 170, 0.44)');
+      g.addColorStop(0.5, 'rgba(251, 146, 60, 0.14)');
       g.addColorStop(1, 'rgba(251, 146, 60, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(pedXs[i], pedY, 30 * flicker, 0, Math.PI * 2);
+      ctx.arc(lanternXs[i], lanternY, 34 * fLocal, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -196,19 +294,17 @@ export class IKRenderer {
       this.renderHarborEgg(ctx, egg, false);
     }
 
-    // 6. Remastered 2026 HD Sensei Judge standing centered before the Torii Gate!
-    const senseiSpriteId = this.getSenseiSpriteId(state);
-    this.drawFighterShadow(ctx, state, 160, 0, 147, 0.62);
-    this.drawSpriteCell(ctx, 'hd', 'white', senseiSpriteId, 160, 148, 1, 0.78, false, 1);
+    // 6. Photorealistic Sensei Judge standing centered between the Torii pillars!
+    this.renderPhotoSensei(ctx, state);
 
-    // 7. Remastered 2026 HD Kung Fu Fighters (all 3 simultaneous or single bonus fighter!)
+    // 7. Photorealistic Kung Fu Fighters standing solidly on the sunlit stone courtyard!
     const activeFighters: FighterState[] =
       state.phase === 'bonus_balls' || state.phase === 'bonus_bombs'
         ? [state.fighters[state.bonusFighterIdx]]
         : [...state.fighters].sort((a, b) => a.y - b.y || a.id - b.id);
 
     for (const f of activeFighters) {
-      this.renderHDKungFuFighter(ctx, state, f);
+      this.renderPhotoKungFuFighter(ctx, state, f);
     }
 
     // 8. Bonus Round Objects (Balls & Bombs)
@@ -219,9 +315,7 @@ export class IKRenderer {
     } else if (state.phase === 'bonus_bombs') {
       for (const bomb of state.bonusBombs) {
         if (bomb.exploded) {
-          const expId = Math.min(81, 73 + Math.floor(bomb.explosionTick / 3));
-          this.drawSpriteCell(ctx, 'hd', 'red', expId, bomb.x, bomb.y + 8, 1, 1.15, false, 1);
-          this.renderBonusBombExplosionGlow(ctx, bomb);
+          this.renderHDExplosionBurst(ctx, bomb);
         } else {
           this.renderBonusBomb(ctx, bomb);
         }
@@ -232,7 +326,40 @@ export class IKRenderer {
     this.renderParticles(ctx, state);
   }
 
-  private renderHDKungFuFighter(
+  private renderPhotoSensei(ctx: CanvasRenderingContext2D, state: IKGameState): void {
+    const feetX = HD_W * 0.5;
+    const feetY = 478;
+    const size = 162;
+
+    let poseIdx = 28;
+    let leanX = 0;
+    let rot = 0;
+    if (state.sensei.pose === 'point_left') {
+      poseIdx = 29;
+      leanX = -5;
+      rot = -0.04;
+    } else if (state.sensei.pose === 'point_right') {
+      poseIdx = 30;
+      leanX = 5;
+      rot = 0.04;
+    } else if (state.sensei.pose === 'shake') {
+      poseIdx = 31;
+      leanX = Math.sin(state.tick * 0.7) * 3.5;
+      rot = Math.sin(state.tick * 0.7) * 0.03;
+    }
+
+    // Grounded contact shadow on shrine threshold
+    ctx.save();
+    ctx.fillStyle = SHADOW_COLORS[state.shadowColorIdx] ?? SHADOW_COLORS[0];
+    ctx.beginPath();
+    ctx.ellipse(feetX + leanX, feetY + 2, 34, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    this.drawPhotoCell(ctx, 'white', poseIdx, feetX + leanX, feetY, 1, size, false, 1, rot);
+  }
+
+  private renderPhotoKungFuFighter(
     ctx: CanvasRenderingContext2D,
     state: IKGameState,
     f: FighterState
@@ -241,110 +368,173 @@ export class IKRenderer {
     const activeStrike =
       isAttackMove(f.move) && f.moveTick >= spec.hitStart && f.moveTick <= spec.hitEnd;
 
-    // 1. Slanted Dynamic Ground Shadow (cycles color with `S` key!)
+    const poseIdx = resolvePhotoPose(f);
+    const feetBaseY = 736;
+    const airOffset = f.y * 3.85;
+    const cheerHop = f.move === 'celebrate' ? Math.abs(Math.sin(state.tick * 0.22)) * 10 : 0;
+    const sx = f.x * 4;
+    const sy = feetBaseY - airOffset - cheerHop;
+    const drawSize = 312;
+
+    // 1. Realistic Multi-Layer Sunset Courtyard Shadow (cycles tint with `S` key!)
     const spread =
       f.move === 'knockdown_back' || f.move === 'knockdown_front'
-        ? 1.5
-        : f.move === 'splits_kick' || f.move === 'flying_kick'
+        ? 1.52
+        : f.move === 'splits_kick' || f.move === 'flying_kick' || f.move === 'foot_sweep'
           ? 1.32
           : 1.0;
-    this.drawFighterShadow(ctx, state, f.x, f.y, 178, spread);
+    this.drawPhotoFighterShadow(ctx, state, sx, f.y, feetBaseY, spread);
 
-    // 2. Subtle Kinetic Kung-Fu Afterimage Ghost + Speed Crescent during high-impact attacks!
+    // 2. Subtle Kinetic Motion Trail + Cinema Strike Arc during heavy KO strikes!
     if (activeStrike && (spec.halfPoints === 2 || f.move === 'foot_sweep')) {
-      const ghostDx = -f.facing * (f.move === 'flying_kick' ? 8 : 4.5);
-      this.drawSpriteCell(
-        ctx,
-        'hd',
-        f.gi,
-        f.amigaSprite,
-        f.x + ghostDx,
-        178 - f.y,
-        f.facing,
-        1.14,
-        false,
-        0.28
-      );
-      this.renderStrikeArcGlow(ctx, f);
+      const ghostDx = -f.facing * (f.move === 'flying_kick' ? 28 : 16);
+      this.drawPhotoCell(ctx, f.gi, poseIdx, sx + ghostDx, sy, f.facing, drawSize, false, 0.24, 0);
+      this.renderStrikeArcGlow(ctx, f, sx, sy);
     }
 
-    // 3. Crisp 2026 HD Kung Fu Master Sprite (real remastered Archer Maclean pose!)
+    // 3. Full Photorealistic Live-Action Kung Fu Master Sprite!
     const flash = f.hitFlash > 0 && f.hitFlash % 2 === 0;
-    this.drawSpriteCell(
-      ctx,
-      'hd',
-      f.gi,
-      f.amigaSprite,
-      f.x,
-      178 - f.y,
-      f.facing,
-      1.14,
-      flash,
-      1.0
-    );
+    this.drawPhotoCell(ctx, f.gi, poseIdx, sx, sy, f.facing, drawSize, flash, 1.0, 0);
 
     // 4. Bonus Round 1 Wooden Deflection Board / Iron Fist (`B` key toggles style!)
     if (state.phase === 'bonus_balls' && f.id === state.bonusFighterIdx) {
       this.renderBonusShield(ctx, state, f);
     }
 
-    // 5. Crisp compact P1 / P2 indicator pill cleanly centered directly over fighter's head!
+    // 5. Crisp compact P1 / P2 indicator pill cleanly positioned above the fighter's head!
     if (f.control === 'p1' || f.control === 'p2') {
-      const headDrop =
+      const headHeight =
         f.move === 'knockdown_back' || f.move === 'knockdown_front'
-          ? 42
+          ? 86
           : f.move === 'crouch' || f.move === 'block_low' || f.move === 'foot_sweep'
-            ? 20
-            : 0;
-      const sx = f.x * 4 - f.facing * 20;
-      const sy = arenaYToCanvas(178 - f.y - 68 + headDrop);
+            ? 172
+            : f.move === 'splits_kick'
+              ? 200
+              : 248;
+      const px = sx;
+      const py = Math.max(46, sy - headHeight);
       const pillColor = f.control === 'p1' ? '#fef08a' : '#fb7185';
       ctx.save();
       ctx.fillStyle = 'rgba(15, 10, 20, 0.86)';
       ctx.strokeStyle = pillColor;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(sx - 18, sy - 11, 36, 19, 9);
+      ctx.roundRect(px - 18, py - 11, 36, 19, 9);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = pillColor;
       ctx.font = '900 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(f.control === 'p1' ? 'P1' : 'P2', sx, sy - 1);
+      ctx.fillText(f.control === 'p1' ? 'P1' : 'P2', px, py - 1);
       ctx.restore();
     }
   }
 
-  private renderStrikeArcGlow(ctx: CanvasRenderingContext2D, f: FighterState): void {
-    const sx = f.x * 4;
-    const sy = arenaYToCanvas(178 - f.y - 34);
-    const dir = f.facing;
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.scale(dir, 1);
+  private drawPhotoFighterShadow(
+    ctx: CanvasRenderingContext2D,
+    state: IKGameState,
+    canvasX: number,
+    airY: number,
+    groundY: number,
+    spread: number
+  ): void {
+    const airScale = Math.max(0.45, 1 - airY / 64);
+    const shadowColor = SHADOW_COLORS[state.shadowColorIdx] ?? SHADOW_COLORS[0];
 
-    const grad = ctx.createLinearGradient(12, 0, 128, -28);
+    ctx.save();
+    // Soft directional sunset shadow cast slightly forward from the Torii sun behind the fighters!
+    const rx = 68 * airScale * spread;
+    const ry = 15 * airScale;
+    const grad = ctx.createRadialGradient(canvasX, groundY + 4, rx * 0.12, canvasX, groundY + 4, rx);
+    grad.addColorStop(0, shadowColor);
+    grad.addColorStop(0.65, shadowColor);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.save();
+    ctx.translate(canvasX, groundY + 4);
+    ctx.scale(1, ry / Math.max(1, rx));
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  private drawPhotoCell(
+    ctx: CanvasRenderingContext2D,
+    gi: 'white' | 'red' | 'blue',
+    poseIdx: number,
+    canvasX: number,
+    canvasFeetY: number,
+    facing: 1 | -1,
+    drawSize: number,
+    flash: boolean,
+    alpha: number,
+    rotation: number
+  ): void {
+    const sheet = this.photoSprites[gi];
+    if (!sheet) return;
+
+    const pid = Math.max(0, Math.min(31, poseIdx));
+    const sx = (pid % PHOTO_COLS) * PHOTO_CELL;
+    const sy = Math.floor(pid / PHOTO_COLS) * PHOTO_CELL;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (flash) {
+      ctx.filter = 'brightness(1.75) contrast(1.08)';
+    }
+    ctx.translate(Math.round(canvasX), Math.round(canvasFeetY));
+    if (rotation !== 0) ctx.rotate(rotation);
+    ctx.scale(facing, 1);
+    // Feet baseline sits at y = PHOTO_CELL - 10 inside each 256x256 cell, so offset cleanly to ground!
+    const feetPad = (10 / PHOTO_CELL) * drawSize;
+    ctx.drawImage(
+      sheet,
+      sx,
+      sy,
+      PHOTO_CELL,
+      PHOTO_CELL,
+      -drawSize * 0.5,
+      -drawSize + feetPad,
+      drawSize,
+      drawSize
+    );
+    ctx.restore();
+  }
+
+  private renderStrikeArcGlow(
+    ctx: CanvasRenderingContext2D,
+    f: FighterState,
+    canvasX: number,
+    canvasFeetY: number
+  ): void {
+    ctx.save();
+    ctx.translate(canvasX, canvasFeetY - 122);
+    ctx.scale(f.facing, 1);
+
+    const grad = ctx.createLinearGradient(12, 0, 134, -24);
     grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    grad.addColorStop(0.55, f.gi === 'red' ? 'rgba(251, 113, 133, 0.55)' : 'rgba(253, 224, 71, 0.58)');
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0.88)');
+    grad.addColorStop(0.55, f.gi === 'red' ? 'rgba(251, 113, 133, 0.45)' : 'rgba(253, 224, 71, 0.48)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0.82)');
 
     ctx.strokeStyle = grad;
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 8;
     ctx.lineCap = 'round';
     ctx.beginPath();
     if (f.move === 'foot_sweep') {
-      ctx.moveTo(16, 118);
-      ctx.quadraticCurveTo(72, 134, 136, 118);
+      ctx.moveTo(16, 102);
+      ctx.quadraticCurveTo(72, 118, 136, 104);
     } else if (f.move === 'splits_kick') {
-      ctx.moveTo(-124, 18);
-      ctx.quadraticCurveTo(0, 32, 124, 18);
+      ctx.moveTo(-124, 10);
+      ctx.quadraticCurveTo(0, 24, 124, 10);
     } else if (f.move === 'roundhouse') {
-      ctx.moveTo(22, 12);
-      ctx.quadraticCurveTo(86, -42, 136, -68);
+      ctx.moveTo(22, 8);
+      ctx.quadraticCurveTo(86, -44, 136, -68);
     } else {
-      ctx.moveTo(24, 8);
-      ctx.quadraticCurveTo(82, -14, 138, -8);
+      ctx.moveTo(24, 6);
+      ctx.quadraticCurveTo(82, -16, 138, -8);
     }
     ctx.stroke();
     ctx.restore();
@@ -356,12 +546,12 @@ export class IKRenderer {
     f: FighterState
   ): void {
     const isLow = state.bonusShieldDir === 'left_low' || state.bonusShieldDir === 'right_low';
-    const sx = (f.x + f.facing * 17) * 4;
-    const sy = arenaYToCanvas(isLow ? 158 : 134);
+    const sx = (f.x + f.facing * 22) * 4;
+    const sy = state.graphicsMode === 'hd' ? (isLow ? 662 : 574) : arenaYToCanvas(isLow ? 158 : 134);
     ctx.save();
     ctx.translate(sx, sy);
     if (state.shieldStyle === 'wood') {
-      const wood = ctx.createLinearGradient(-10, -34, 10, 34);
+      const wood = ctx.createLinearGradient(-10, -38, 10, 38);
       wood.addColorStop(0, '#f59e0b');
       wood.addColorStop(0.5, '#b45309');
       wood.addColorStop(1, '#78350f');
@@ -369,7 +559,7 @@ export class IKRenderer {
       ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(-9, -36, 18, 72, 6);
+      ctx.roundRect(-10, -38, 20, 76, 6);
       ctx.fill();
       ctx.stroke();
     } else {
@@ -411,7 +601,7 @@ export class IKRenderer {
 
     // Authentic 1988 Amiga Sensei Sprite
     const senseiSpriteId = this.getSenseiSpriteId(state);
-    this.drawSpriteCell(ctx, 'amiga', 'white', senseiSpriteId, 160, 148, 1, 0.78, false, 1);
+    this.drawAmigaSpriteCell(ctx, 'white', senseiSpriteId, 160, 148, 1, 0.78, 1);
 
     // Authentic 1988 Amiga White, Red & Blue Fighter Sprites!
     const activeFighters: FighterState[] =
@@ -420,8 +610,8 @@ export class IKRenderer {
         : state.fighters;
 
     for (const f of activeFighters) {
-      this.drawFighterShadow(ctx, state, f.x, f.y, 178, 1.0);
-      this.drawSpriteCell(ctx, 'amiga', f.gi, f.amigaSprite, f.x, 178 - f.y, f.facing, 1.12, false, 1);
+      this.drawAmigaShadow(ctx, state, f.x, f.y, 178, 1.0);
+      this.drawAmigaSpriteCell(ctx, f.gi, f.amigaSprite, f.x, 178 - f.y, f.facing, 1.12, 1);
       if (state.phase === 'bonus_balls' && f.id === state.bonusFighterIdx) {
         this.renderBonusShield(ctx, state, f);
       }
@@ -435,7 +625,7 @@ export class IKRenderer {
       for (const bomb of state.bonusBombs) {
         if (bomb.exploded) {
           const expId = Math.min(81, 73 + Math.floor(bomb.explosionTick / 3));
-          this.drawSpriteCell(ctx, 'amiga', 'red', expId, bomb.x, bomb.y + 8, 1, 1.12, false, 1);
+          this.drawAmigaSpriteCell(ctx, 'red', expId, bomb.x, bomb.y + 8, 1, 1.12, 1);
         } else {
           this.renderBonusBomb(ctx, bomb);
         }
@@ -454,7 +644,7 @@ export class IKRenderer {
     return 70;
   }
 
-  private drawFighterShadow(
+  private drawAmigaShadow(
     ctx: CanvasRenderingContext2D,
     state: IKGameState,
     arenaX: number,
@@ -475,28 +665,23 @@ export class IKRenderer {
     ctx.restore();
   }
 
-  private drawSpriteCell(
+  private drawAmigaSpriteCell(
     ctx: CanvasRenderingContext2D,
-    mode: 'hd' | 'amiga',
     gi: 'white' | 'red' | 'blue',
     spriteId: number,
     arenaX: number,
     arenaFeetY: number,
     facing: 1 | -1,
     scaleMult: number,
-    flash: boolean,
     alpha: number
   ): void {
-    const sheet = mode === 'hd' ? this.hdSprites[gi] ?? this.amigaSprites[gi] : this.amigaSprites[gi];
+    const sheet = this.amigaSprites[gi];
     if (!sheet) return;
-    const isHdSheet = mode === 'hd' && this.hdSprites[gi] !== null;
-    const cell = isHdSheet ? HD_CELL : AMIGA_CELL;
 
     const sid = Math.max(0, Math.min(95, spriteId));
-    const sx = (sid % SHEET_COLS) * cell;
-    const sy = Math.floor(sid / SHEET_COLS) * cell;
+    const sx = (sid % AMIGA_COLS) * AMIGA_CELL;
+    const sy = Math.floor(sid / AMIGA_COLS) * AMIGA_CELL;
 
-    // Preserve exact Amiga proportions (76 * 4 = 304px native height in 1280x800, scaled slightly for heroic presence!)
     const drawW = AMIGA_CELL * 4 * scaleMult;
     const drawH = AMIGA_CELL * 4 * (200 / CROP_AMIGA_H) * scaleMult;
     const dx = Math.round(arenaX * 4);
@@ -504,12 +689,19 @@ export class IKRenderer {
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    if (flash) {
-      ctx.filter = 'brightness(1.85)';
-    }
     ctx.translate(dx, dy);
     ctx.scale(facing, 1);
-    ctx.drawImage(sheet, sx, sy, cell, cell, -drawW * 0.43, -drawH + 10 * scaleMult, drawW, drawH);
+    ctx.drawImage(
+      sheet,
+      sx,
+      sy,
+      AMIGA_CELL,
+      AMIGA_CELL,
+      -drawW * 0.43,
+      -drawH + 10 * scaleMult,
+      drawW,
+      drawH
+    );
     ctx.restore();
   }
 
@@ -533,34 +725,38 @@ export class IKRenderer {
 
     if (egg.kind === 'fish') {
       ctx.rotate(Math.atan2(egg.vy, egg.vx));
-      ctx.fillStyle = egg.golden ? '#facc15' : '#e2e8f0';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
+      const bodyGrad = ctx.createLinearGradient(0, -10, 0, 10);
+      bodyGrad.addColorStop(0, egg.golden ? '#fef08a' : '#f8fafc');
+      bodyGrad.addColorStop(0.5, egg.golden ? '#f59e0b' : '#94a3b8');
+      bodyGrad.addColorStop(1, egg.golden ? '#92400e' : '#334155');
+      ctx.fillStyle = bodyGrad;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 18, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 18, 8.5, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = egg.golden ? '#f97316' : '#94a3b8';
+      ctx.fillStyle = egg.golden ? '#d97706' : '#64748b';
       ctx.beginPath();
-      ctx.moveTo(-16, 0);
-      ctx.lineTo(-28, -9);
-      ctx.lineTo(-28, 9);
+      ctx.moveTo(-15, 0);
+      ctx.lineTo(-27, -8.5);
+      ctx.lineTo(-27, 8.5);
       ctx.closePath();
       ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.ellipse(3, -3, 7, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(9, -2, 2.2, 0, Math.PI * 2);
+      ctx.arc(9, -1.5, 2, 0, Math.PI * 2);
       ctx.fill();
     } else if (egg.kind === 'bird') {
-      const flap = Math.sin(egg.tick * 0.32) * 10;
-      ctx.strokeStyle = '#fffbeb';
-      ctx.lineWidth = 3.5;
+      const flap = Math.sin(egg.tick * 0.32) * 9;
+      ctx.strokeStyle = 'rgba(255, 248, 230, 0.88)';
+      ctx.lineWidth = 2.8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-18, flap);
-      ctx.quadraticCurveTo(-8, -8, 0, 0);
-      ctx.quadraticCurveTo(8, -8, 18, flap);
+      ctx.moveTo(-17, flap);
+      ctx.quadraticCurveTo(-7, -7, 0, 0);
+      ctx.quadraticCurveTo(7, -7, 17, flap);
       ctx.stroke();
     } else if (egg.kind === 'periscope') {
       const rise = Math.min(1, egg.tick / 28) * Math.min(1, (egg.maxTicks - egg.tick) / 28);
@@ -607,7 +803,7 @@ export class IKRenderer {
     ctx.save();
     ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
     ctx.beginPath();
-    ctx.ellipse(sx, arenaYToCanvas(178), r * 0.9, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, 738, r * 0.9, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(sx, sy);
@@ -623,9 +819,9 @@ export class IKRenderer {
     }
 
     const shine = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
-    shine.addColorStop(0, 'rgba(255,255,255,0.65)');
+    shine.addColorStop(0, 'rgba(255,255,255,0.68)');
     shine.addColorStop(0.5, 'rgba(255,255,255,0.08)');
-    shine.addColorStop(1, 'rgba(0,0,0,0.38)');
+    shine.addColorStop(1, 'rgba(0,0,0,0.42)');
     ctx.fillStyle = shine;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -644,9 +840,9 @@ export class IKRenderer {
     const pulse = fuseRatio < 0.35 ? 1 + Math.sin(b.fuseTicks * 0.9) * 0.12 : 1;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.4)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(sx, arenaYToCanvas(178), 24, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, 738, 26, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(sx, sy);
@@ -687,20 +883,43 @@ export class IKRenderer {
     ctx.restore();
   }
 
-  private renderBonusBombExplosionGlow(ctx: CanvasRenderingContext2D, b: BonusBomb): void {
+  private renderHDExplosionBurst(ctx: CanvasRenderingContext2D, b: BonusBomb): void {
     const sx = b.x * 4;
     const sy = arenaYToCanvas(b.y - 6);
-    const p = b.explosionTick / 26;
-    const rad = 28 + p * 120;
+    const p = Math.min(1, b.explosionTick / 26);
+    const fade = Math.max(0, 1 - p);
+
     ctx.save();
-    const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, rad);
-    g.addColorStop(0, `rgba(255, 255, 255, ${0.75 * (1 - p)})`);
-    g.addColorStop(0.4, `rgba(253, 224, 71, ${0.55 * (1 - p)})`);
-    g.addColorStop(1, 'rgba(239, 68, 68, 0)');
-    ctx.fillStyle = g;
+    // Dark expanding smoke cloud
+    const smokeR = 34 + p * 124;
+    const smoke = ctx.createRadialGradient(sx, sy - p * 26, 8, sx, sy - p * 26, smokeR);
+    smoke.addColorStop(0, `rgba(45, 24, 18, ${0.72 * fade})`);
+    smoke.addColorStop(0.55, `rgba(28, 18, 16, ${0.42 * fade})`);
+    smoke.addColorStop(1, 'rgba(20, 12, 12, 0)');
+    ctx.fillStyle = smoke;
     ctx.beginPath();
-    ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+    ctx.arc(sx, sy - p * 26, smokeR, 0, Math.PI * 2);
     ctx.fill();
+
+    // Incandescent fireball core
+    ctx.globalCompositeOperation = 'lighter';
+    const fireR = 24 + p * 110;
+    const fire = ctx.createRadialGradient(sx, sy, 4, sx, sy, fireR);
+    fire.addColorStop(0, `rgba(255, 255, 240, ${0.95 * fade})`);
+    fire.addColorStop(0.32, `rgba(253, 224, 71, ${0.82 * fade})`);
+    fire.addColorStop(0.65, `rgba(234, 88, 12, ${0.55 * fade})`);
+    fire.addColorStop(1, 'rgba(220, 38, 38, 0)');
+    ctx.fillStyle = fire;
+    ctx.beginPath();
+    ctx.arc(sx, sy, fireR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shockwave ring
+    ctx.strokeStyle = `rgba(254, 240, 138, ${0.7 * fade})`;
+    ctx.lineWidth = Math.max(1, 6 * fade);
+    ctx.beginPath();
+    ctx.arc(sx, sy, 22 + p * 135, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -728,9 +947,15 @@ export class IKRenderer {
         ctx.fill();
         ctx.restore();
       } else if (s.kind === 'dust') {
-        ctx.fillStyle = s.color;
+        const rad = s.size * 3.4 * (1 + s.age / s.maxAge);
+        const dg = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad);
+        dg.addColorStop(0, `rgba(226, 206, 182, ${0.42 * alpha})`);
+        dg.addColorStop(0.6, `rgba(196, 172, 148, ${0.18 * alpha})`);
+        dg.addColorStop(1, 'rgba(180, 155, 130, 0)');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = dg;
         ctx.beginPath();
-        ctx.arc(sx, sy, s.size * 3 * (1 + s.age / s.maxAge), 0, Math.PI * 2);
+        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
         ctx.fill();
       } else {
         ctx.fillStyle = s.color;

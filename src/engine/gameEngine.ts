@@ -297,7 +297,7 @@ export function startRound(state: IKGameState): void {
     bannerText: de ? `RUNDE ${state.roundNumber}` : `ROUND ${state.roundNumber}`,
     bannerSubtext: de ? 'VERBEUGEN — BEREIT!' : 'BOW — GET READY!',
   };
-  queueSfx(state, SFX_ID.GONG, 1.0, 0, 0.95);
+  queueSfx(state, SFX_ID.ROUND_START_GONG, 1.0, 0, 0.95);
 }
 
 export function startBonusBalls(state: IKGameState, fighterIdx: 0 | 1 = 0): void {
@@ -334,7 +334,7 @@ export function startBonusBalls(state: IKGameState, fighterIdx: 0 | 1 = 0): void
     bannerText: de ? 'BONUSRUNDE: BÄLLE ABWEHREN!' : 'BONUS ROUND: DEFLECT BALLS!',
     bannerSubtext: de ? 'LINKS / RECHTS / OBEN / UNTEN MIT SCHILD' : 'AIM SHIELD LEFT / RIGHT / HIGH / LOW',
   };
-  queueSfx(state, SFX_ID.GONG, 1.08, 0, 0.9);
+  queueSfx(state, SFX_ID.ROUND_START_GONG, 1.08, 0, 0.9);
 }
 
 export function startBonusBombs(state: IKGameState, fighterIdx: 0 | 1 = 0): void {
@@ -370,7 +370,7 @@ export function startBonusBombs(state: IKGameState, fighterIdx: 0 | 1 = 0): void
     bannerText: de ? 'BONUSRUNDE: BOMBEN WEGKICKEN!' : 'BONUS ROUND: KICK THE BOMBS!',
     bannerSubtext: de ? 'KICK SIE VON DER TERRASSE BEVOR SIE EXPLODIEREN!' : 'KICK BOMBS OFF THE STAGE BEFORE DETONATION!',
   };
-  queueSfx(state, SFX_ID.GONG, 0.92, 0, 0.9);
+  queueSfx(state, SFX_ID.ROUND_START_GONG, 0.92, 0, 0.9);
 }
 
 export function triggerTrousersEasterEgg(state: IKGameState): boolean {
@@ -390,7 +390,7 @@ export function triggerTrousersEasterEgg(state: IKGameState): boolean {
     }
   }
   if (dropped) {
-    queueSfx(state, SFX_ID.TROUSER_DROP, 1.0, 0, 0.95);
+    queueSfx(state, SFX_ID.FALL_SLIDE_THUD, 1.0, 0, 0.95);
     spawnToast(state, 'OOPS! TROUSERS DROPPED! (T KEY EASTER EGG)', 130);
   }
   return dropped;
@@ -413,7 +413,7 @@ export function spawnHarborEasterEgg(
       golden: Math.random() > 0.45,
     });
     spawnWaterSplash(state, startX, 98);
-    queueSfx(state, SFX_ID.BALL_DEFLECT_A, 1.25, panFromX(startX), 0.5);
+    queueSfx(state, SFX_ID.BALL_FLOOR_BOUNCE, 1.15, panFromX(startX), 0.55);
   } else if (kind === 'bird') {
     const fromLeft = Math.random() > 0.5;
     state.harborEggs.push({
@@ -447,7 +447,7 @@ export function spawnHarborEasterEgg(
       tick: 0,
       maxTicks: 340,
     });
-    queueSfx(state, SFX_ID.BALL_DEFLECT_B, 1.35, -0.5, 0.55);
+    queueSfx(state, SFX_ID.SHIELD_DEFLECT_B, 1.2, -0.5, 0.55);
   }
 }
 
@@ -644,9 +644,10 @@ function beginMove(state: IKGameState, f: FighterState, move: MoveId): void {
   f.amigaSprite = spec.amigaSprites[0] ?? 0;
 
   if (spec.launchSfx >= 0) {
-    // Authentic Amiga combat pitch randomization ($13A..$188 around $166 => 0.88..1.16)
-    const randPitch = 0.92 + Math.random() * 0.16;
-    queueSfx(state, spec.launchSfx, randPitch, panFromX(f.x), 0.78);
+    // Exact 1988 Amiga Paula combat pitch randomization ($016B4: period $13A + rand(0..63) + rand(0..15) around $166 = 358!)
+    const paulaPeriod = 0x13a + Math.floor(Math.random() * 64) + Math.floor(Math.random() * 16);
+    const randPitch = 0x166 / paulaPeriod;
+    queueSfx(state, spec.launchSfx, randPitch, panFromX(f.x), 0.82);
   }
   if (spec.jumpHeight > 0 || move === 'foot_sweep') {
     spawnFootDust(state, f.x, 5);
@@ -982,7 +983,7 @@ function resolveCombatHits(state: IKGameState): void {
       // Crisp block clash! Push slightly back, white spark, no points awarded
       def.x = Math.max(ARENA_MIN_X, Math.min(ARENA_MAX_X, def.x + atk.facing * 5));
       spawnHitSparks(state, hitX, hitY, false, def.gi);
-      queueSfx(state, SFX_ID.BALL_DEFLECT_A, 1.05, panFromX(hitX), 0.7);
+      queueSfx(state, SFX_ID.SHIELD_DEFLECT_A, 1.05, panFromX(hitX), 0.72);
       state.popups.push({
         id: allocId(),
         x: def.x,
@@ -1014,7 +1015,7 @@ function resolveCombatHits(state: IKGameState): void {
         `${atk.name} PROMOTED TO ${newBelt.label} BELT!`,
         170
       );
-      queueSfx(state, SFX_ID.CROWD_CLAP, 1.05, 0, 0.85);
+      queueSfx(state, SFX_ID.ROUND_START_GONG, 1.05, 0, 0.85);
     }
 
     // Apply Defender Reaction (knockdown or stagger)
@@ -1036,7 +1037,9 @@ function resolveCombatHits(state: IKGameState): void {
     spawnFootDust(state, def.x, isHeavy ? 7 : 3);
 
     if (spec.hitSfx >= 0) {
-      queueSfx(state, spec.hitSfx, 0.94 + Math.random() * 0.14, panFromX(hitX), isHeavy ? 1.0 : 0.88);
+      // Exact 1988 Amiga Paula period randomization ($13A..$188 around $166!)
+      const paulaPeriod = 0x13a + Math.floor(Math.random() * 64) + Math.floor(Math.random() * 16);
+      queueSfx(state, spec.hitSfx, 0x166 / paulaPeriod, panFromX(hitX), isHeavy ? 1.0 : 0.9);
     }
 
     state.popups.push({
@@ -1091,8 +1094,7 @@ function concludeRound(state: IKGameState, winnerId: 0 | 1 | 2): void {
       ? `+${1000 + timeBonus} PKT • ${third.name} SCHEIDET AUS`
       : `+${1000 + timeBonus} PTS • ${third.name} ELIMINATED`,
   };
-  queueSfx(state, SFX_ID.ROUND_WHISTLE, 1.0, 0, 0.9);
-  queueSfx(state, SFX_ID.CROWD_CLAP, 1.0, 0, 0.85);
+  queueSfx(state, SFX_ID.ROUND_START_GONG, 1.0, 0, 0.9);
 }
 
 function advanceAfterRoundOver(state: IKGameState): void {
@@ -1112,7 +1114,7 @@ function advanceAfterRoundOver(state: IKGameState): void {
       bannerText: state.language === 'de' ? 'SPIEL VORBEI' : 'TOURNAMENT COMPLETE',
       bannerSubtext: `${state.fighters[0].name}: ${state.fighters[0].score.toLocaleString()} PTS (${BELT_RANKS[state.fighters[0].beltIndex].label})`,
     };
-    queueSfx(state, SFX_ID.GONG, 0.78, 0, 0.95);
+    queueSfx(state, SFX_ID.ROUND_START_GONG, 0.78, 0, 0.95);
     return;
   }
 
@@ -1202,6 +1204,9 @@ function stepBonusBalls(state: IKGameState, input: InputState): void {
       b.vy = -Math.abs(b.vy) * 0.86;
       if (Math.abs(b.vy) < 1.9) b.vy = -2.4;
       spawnFootDust(state, b.x, 2);
+      // Exact 1988 Amiga ball floor bounce SFX #03 ($0BB7C / $0BD88)!
+      const bouncePeriod = Math.max(0x110, 0x1a4 - state.bonusBallStreak * 2 + (state.tick & 7));
+      queueSfx(state, SFX_ID.BALL_FLOOR_BOUNCE, 0x166 / bouncePeriod, panFromX(b.x), 0.52);
     }
 
     // Check deflection against shield zone (x around 142..178)
@@ -1224,14 +1229,15 @@ function stepBonusBalls(state: IKGameState, input: InputState): void {
         f.score += 100;
         f.beltIndex = getBeltForScore(f.score).index;
 
-        // Authentic IK+ rising ball deflect pitch ($1A4 - 2*streak)!
-        const pitch = Math.min(1.85, 0.86 + state.bonusBallStreak * 0.045);
+        // Exact 1988 Amiga rising ball deflect Paula period: $1A4 - 2*streak + (tick & 7) ($01698..$016B0)!
+        const deflectPeriod = Math.max(0x100, 0x1a4 - state.bonusBallStreak * 2 + (state.tick & 7));
+        const pitch = 0x166 / deflectPeriod;
         queueSfx(
           state,
-          state.shieldStyle === 'wood' ? SFX_ID.BALL_DEFLECT_A : SFX_ID.BALL_DEFLECT_B,
+          state.shieldStyle === 'wood' ? SFX_ID.SHIELD_DEFLECT_A : SFX_ID.SHIELD_DEFLECT_B,
           pitch,
           panFromX(b.x),
-          0.92
+          0.95
         );
         spawnHitSparks(state, b.x, b.y, false, f.gi);
         state.popups.push({
@@ -1254,7 +1260,7 @@ function stepBonusBalls(state: IKGameState, input: InputState): void {
         state.bonusBallStreak = 0;
         f.hitFlash = 14;
         state.screenShake = 5;
-        queueSfx(state, SFX_ID.HIT_PUNCH, 0.9, 0, 0.95);
+        queueSfx(state, SFX_ID.BOMB_KICK_POP, 1.0, 0, 0.95);
         spawnHitSparks(state, 160, b.y, true, 'red');
       }
     }
@@ -1274,7 +1280,7 @@ function stepBonusBalls(state: IKGameState, input: InputState): void {
       `BALL BONUS COMPLETE! +${state.bonusBallScore + surviveBonus} PTS`,
       160
     );
-    queueSfx(state, SFX_ID.CROWD_CLAP, 1.0, 0, 0.9);
+    queueSfx(state, SFX_ID.ROUND_START_GONG, 1.0, 0, 0.9);
     startRound(state);
   }
 }
@@ -1382,7 +1388,8 @@ function stepBonusBombs(state: IKGameState, input: InputState): void {
         state.bonusBombWave = 1 + Math.floor(state.bonusBombScore / 500);
         f.score += 100;
         f.beltIndex = getBeltForScore(f.score).index;
-        queueSfx(state, SFX_ID.BOMB_KICK, 0.96 + Math.random() * 0.14, panFromX(b.x), 0.95);
+        // Exact 1988 Amiga Bonus Bomb kick SFX #17 at fixed Paula period $166 ($0CEBE & $01680)!
+        queueSfx(state, SFX_ID.BOMB_KICK_POP, 1.0, panFromX(b.x), 0.96);
         spawnHitSparks(state, b.x, b.y, false, f.gi);
         state.popups.push({
           id: allocId(),
@@ -1413,7 +1420,7 @@ function stepBonusBombs(state: IKGameState, input: InputState): void {
       state.bonusBombLives -= 1;
       state.screenShake = 9;
       f.hitFlash = 14;
-      queueSfx(state, SFX_ID.BOMB_EXPLODE, 0.95 + Math.random() * 0.1, panFromX(b.x), 1.0);
+      queueSfx(state, SFX_ID.BOMB_EXPLODE, 1.0, panFromX(b.x), 1.0);
       spawnHitSparks(state, b.x, b.y - 4, true, 'red');
       if (Math.abs(b.x - f.x) < 55) {
         beginMove(state, f, 'knockdown_back');
@@ -1431,7 +1438,7 @@ function stepBonusBombs(state: IKGameState, input: InputState): void {
       `BOMB BONUS COMPLETE! +${state.bonusBombScore + surviveBonus} PTS`,
       160
     );
-    queueSfx(state, SFX_ID.CROWD_CLAP, 1.0, 0, 0.9);
+    queueSfx(state, SFX_ID.ROUND_START_GONG, 1.0, 0, 0.9);
     startRound(state);
   }
 }
@@ -1561,7 +1568,7 @@ export function stepGameTick(
         bannerText: state.language === 'de' ? 'KÄMPFT!' : 'FIGHT!',
         bannerSubtext: '',
       };
-      queueSfx(state, SFX_ID.ROUND_WHISTLE, 1.05, 0, 0.85);
+      queueSfx(state, SFX_ID.ROUND_START_GONG, 1.06, 0, 0.85);
     }
     return;
   }
@@ -1720,7 +1727,7 @@ function stepLiveCombat(
         bannerText: state.language === 'de' ? 'ENTSCHEIDUNGSPUNKT!' : 'SUDDEN DEATH!',
         bannerSubtext: state.language === 'de' ? 'NÄCHSTER TREFFER GEWINNT!' : 'NEXT CLEAN HIT WINS THE ROUND!',
       };
-      queueSfx(state, SFX_ID.GONG, 1.15, 0, 0.9);
+      queueSfx(state, SFX_ID.ROUND_START_GONG, 1.15, 0, 0.9);
     }
   }
 }

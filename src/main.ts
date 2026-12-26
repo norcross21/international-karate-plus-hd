@@ -137,36 +137,56 @@ function refreshToolbarLabels(): void {
 }
 
 // ==================== BUTTON HANDLERS ====================
+function resetTransientInputs(): void {
+  macroTimer = 0;
+  macroState = null;
+  for (const p of [attackBuffer.p1, attackBuffer.p2]) {
+    p.fire = 0;
+    p.punch = 0;
+    p.kick = 0;
+    p.sweep = 0;
+    p.flip = 0;
+  }
+}
+
 document.getElementById('start-1p-btn')!.addEventListener('click', () => {
   unlockAudioOnGesture();
+  resetTransientInputs();
   startNewMatch(state, '1p');
 });
 document.getElementById('start-2p-btn')!.addEventListener('click', () => {
   unlockAudioOnGesture();
+  resetTransientInputs();
   startNewMatch(state, '2p');
 });
 document.getElementById('btn-mode-1p')!.addEventListener('click', () => {
   unlockAudioOnGesture();
+  resetTransientInputs();
   startNewMatch(state, '1p');
 });
 document.getElementById('btn-mode-2p')!.addEventListener('click', () => {
   unlockAudioOnGesture();
+  resetTransientInputs();
   startNewMatch(state, '2p');
 });
 document.getElementById('btn-bonus-balls')!.addEventListener('click', () => {
   unlockAudioOnGesture();
+  resetTransientInputs();
   startBonusBalls(state, 0);
 });
 document.getElementById('btn-bonus-bombs')!.addEventListener('click', () => {
   unlockAudioOnGesture();
+  resetTransientInputs();
   startBonusBombs(state, 0);
 });
 document.getElementById('title-bonus-balls')!.addEventListener('click', () => {
   unlockAudioOnGesture();
+  resetTransientInputs();
   startBonusBalls(state, 0);
 });
 document.getElementById('title-bonus-bombs')!.addEventListener('click', () => {
   unlockAudioOnGesture();
+  resetTransientInputs();
   startBonusBombs(state, 0);
 });
 
@@ -370,8 +390,10 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (code === 'KeyP' && (state.phase === 'fighting' || state.paused)) {
-    togglePause();
+  // Allow Space to resume cleanly from Pause / Photo Freeze (matches Pause modal hint!)
+  if (code === 'Space' && (state.paused || state.frozen) && state.phase !== 'title') {
+    state.paused = false;
+    state.frozen = false;
     return;
   }
 
@@ -427,10 +449,45 @@ window.addEventListener('blur', () => {
   keysDown.clear();
 });
 
-// ==================== UNIFIED MOBILE CONTINUOUS THUMB-SLIDE D-PAD & BUTTONS ====================
+// ==================== UNIFIED MOBILE CONTINUOUS 8-WAY STICK, ADAPTIVE BONUS PAD & ONE-TAP MACROS ====================
 const dpadEl = document.getElementById('touch-dpad')!;
 const dpadThumb = document.getElementById('dpad-thumb')!;
+const dpadArrows = Array.from(dpadEl.querySelectorAll<HTMLElement>('[data-dir]'));
+const touchCombatGrid = document.getElementById('touch-combat-grid')!;
+const touchShieldGrid = document.getElementById('touch-shield-grid')!;
+const touchBtnKick = document.getElementById('touch-btn-kick')!;
+const portraitComboBar = document.getElementById('portrait-combo-bar')!;
+const portraitShieldBanner = document.getElementById('portrait-shield-banner')!;
+
 let dpadPointerId: number | null = null;
+let prevDpadDirKey = '';
+
+// One-tap signature move macro timers (for super-intuitive phone gameplay!)
+let macroTimer = 0;
+let macroState: Partial<InputState> | null = null;
+
+function pulseHaptic(ms = 6): void {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // ignore unsupported browsers
+  }
+}
+
+function syncDpadIndicators(): void {
+  const activeKey =
+    (touchInput.up ? 'u' : touchInput.down ? 'd' : '') +
+    (touchInput.left ? 'l' : touchInput.right ? 'r' : '');
+  if (activeKey !== prevDpadDirKey) {
+    if (activeKey) pulseHaptic(5);
+    prevDpadDirKey = activeKey;
+    for (const el of dpadArrows) {
+      el.classList.toggle('lit', el.dataset.dir === activeKey);
+    }
+  }
+}
 
 function updateDpadFromPoint(clientX: number, clientY: number): void {
   const rect = dpadEl.getBoundingClientRect();
@@ -447,22 +504,24 @@ function updateDpadFromPoint(clientX: number, clientY: number): void {
     Math.sin(angle) * clamped
   }px)`;
 
-  const deadzone = rect.width * 0.12;
+  const deadzone = rect.width * 0.11;
   if (dist < deadzone) {
     touchInput.left = false;
     touchInput.right = false;
     touchInput.up = false;
     touchInput.down = false;
+    syncDpadIndicators();
     return;
   }
 
-  // Smooth 8-way sector detection (22.5-degree slices so diagonals feel natural!)
+  // Smooth 8-way sector detection so diagonals (Flying Kick, Sweep, Backflip) engage naturally!
   const nx = dx / dist;
   const ny = dy / dist;
-  touchInput.right = nx > 0.36;
-  touchInput.left = nx < -0.36;
-  touchInput.down = ny > 0.36;
-  touchInput.up = ny < -0.36;
+  touchInput.right = nx > 0.35;
+  touchInput.left = nx < -0.35;
+  touchInput.down = ny > 0.35;
+  touchInput.up = ny < -0.35;
+  syncDpadIndicators();
 }
 
 function resetDpad(): void {
@@ -472,6 +531,7 @@ function resetDpad(): void {
   touchInput.right = false;
   touchInput.up = false;
   touchInput.down = false;
+  syncDpadIndicators();
 }
 
 dpadEl.addEventListener('pointerdown', (e) => {
@@ -497,8 +557,9 @@ dpadEl.addEventListener('pointercancel', (e) => {
   resetDpad();
 });
 
+// Combat 4-Button Fighting Arc (KICK, PUNCH, SWEEP, FLIP)
 document.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((btn) => {
-  const act = btn.dataset.act as 'fire' | 'kick' | 'sweep' | 'flip';
+  const act = btn.dataset.act as 'fire' | 'punch' | 'kick' | 'sweep' | 'flip';
   const setPressed = (val: boolean) => {
     touchInput[act] = val;
     btn.classList.toggle('pressed', val);
@@ -506,11 +567,70 @@ document.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((btn) => {
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     unlockAudioOnGesture();
+    pulseHaptic(8);
     btn.setPointerCapture(e.pointerId);
     setPressed(true);
   });
   btn.addEventListener('pointerup', () => setPressed(false));
   btn.addEventListener('pointercancel', () => setPressed(false));
+});
+
+// Adaptive Bonus Round 1 (Bouncing Balls) Direct 4-Quadrant Shield Aim Buttons!
+document.querySelectorAll<HTMLButtonElement>('[data-shield]').forEach((btn) => {
+  const q = btn.dataset.shield || '';
+  const setShield = (val: boolean) => {
+    btn.classList.toggle('pressed', val);
+    if (val) {
+      touchInput.left = q.includes('l');
+      touchInput.right = q.includes('r');
+      touchInput.up = q.includes('u');
+      touchInput.down = q.includes('d');
+      syncDpadIndicators();
+    } else {
+      touchInput.left = false;
+      touchInput.right = false;
+      touchInput.up = false;
+      touchInput.down = false;
+      syncDpadIndicators();
+    }
+  };
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    unlockAudioOnGesture();
+    pulseHaptic(7);
+    btn.setPointerCapture(e.pointerId);
+    setShield(true);
+  });
+  btn.addEventListener('pointerup', () => setShield(false));
+  btn.addEventListener('pointercancel', () => setShield(false));
+});
+
+// One-Tap Signature Kung Fu Move Chips on Mobile Portrait!
+document.querySelectorAll<HTMLButtonElement>('[data-macro]').forEach((btn) => {
+  const macro = btn.dataset.macro || '';
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    unlockAudioOnGesture();
+    pulseHaptic(9);
+    btn.classList.add('pressed');
+    const facing = state.fighters[0].facing;
+    if (macro === 'flying_kick') {
+      macroState = { up: true, right: facing === 1, left: facing === -1, kick: true };
+      macroTimer = 5;
+    } else if (macro === 'splits_kick') {
+      macroState = { up: true, kick: true };
+      macroTimer = 5;
+    } else if (macro === 'headbutt') {
+      macroState = { up: true, punch: true };
+      macroTimer = 5;
+    } else if (macro === 'block_high') {
+      macroState = { left: facing === 1, right: facing === -1 };
+      macroTimer = 14;
+    }
+  });
+  const release = () => btn.classList.remove('pressed');
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
 });
 
 // ==================== COLLECT LIVE INPUTS (1P / 2P / GAMEPAD / TOUCH) ====================
@@ -576,6 +696,19 @@ function readInputs(): { p1: InputState; p2: InputState } {
     if (gp.buttons[3]?.pressed) t.flip = true;
   }
 
+  // Apply active one-tap mobile signature macro if triggered!
+  if (macroTimer > 0 && macroState) {
+    if (macroState.left) p1.left = true;
+    if (macroState.right) p1.right = true;
+    if (macroState.up) p1.up = true;
+    if (macroState.down) p1.down = true;
+    if (macroState.fire) p1.fire = true;
+    if (macroState.punch) p1.punch = true;
+    if (macroState.kick) p1.kick = true;
+    if (macroState.sweep) p1.sweep = true;
+    if (macroState.flip) p1.flip = true;
+  }
+
   return { p1, p2 };
 }
 
@@ -591,6 +724,18 @@ const prevFighterSnap = ['', '', ''];
 function syncHudDom(): void {
   if (state.phase !== prevPhase || state.paused !== prevPaused || state.frozen !== prevFrozen) {
     titleOverlay.classList.toggle('hidden', state.phase !== 'title');
+    // Smart adaptive mobile touch pad: direct 4-quadrant shield pad in Bonus Balls, KICK BOMB in Bonus Bombs!
+    const isBalls = state.phase === 'bonus_balls';
+    touchCombatGrid.classList.toggle('hidden', isBalls);
+    touchShieldGrid.classList.toggle('hidden', !isBalls);
+    portraitComboBar.classList.toggle('hidden', isBalls);
+    portraitShieldBanner.classList.toggle('hidden', !isBalls);
+    const kickLbl = touchBtnKick.querySelector('.act-lbl');
+    const kickSub = touchBtnKick.querySelector('.act-sub');
+    if (kickLbl && kickSub) {
+      kickLbl.textContent = state.phase === 'bonus_bombs' ? 'KICK!' : 'KICK';
+      kickSub.textContent = state.phase === 'bonus_bombs' ? 'BOMB' : 'HIGH/FLY';
+    }
     const showPause =
       (state.paused || state.frozen) && state.phase !== 'title' && state.phase !== 'game_over';
     pauseOverlay.classList.toggle('hidden', !showPause);
@@ -687,6 +832,10 @@ function gameLoop(now: number): void {
     const p1 = applyAttackBuffer(raw.p1, attackBuffer.p1);
     const p2 = applyAttackBuffer(raw.p2, attackBuffer.p2);
     stepGameTick(state, p1, p2);
+    if (macroTimer > 0) {
+      macroTimer--;
+      if (macroTimer === 0) macroState = null;
+    }
     accumulator -= tickMs;
     steps++;
   }

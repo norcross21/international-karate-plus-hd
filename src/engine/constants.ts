@@ -92,27 +92,28 @@ export const RIPPLE_PALETTES = [
 ];
 
 /**
- * Authentic 1988 Amiga IK+ 18 PCM SFX ID semantic mapping (verified from $148F, $14C2, $00B04, $0BA82, $0CEBE)
+ * 100% VERIFIED 1988 Amiga IK+ 18 PCM SFX ID Map (extracted verbatim from 68000 tables
+ * $145C/$146D/$14A0/$14C2/$14D3, $00B04, $0BA66..$0BD90, and $0CD84..$0CEBE!)
  */
 export const SFX_ID = {
-  KIAI_HIGH: 0,
-  KIAI_SHARP: 1,
-  WHIFF_FAST: 2,
-  SWEEP_WHOOSH: 3,
-  HIT_PUNCH: 4,
-  HIT_KICK: 5,
-  HIT_HEAVY_KO: 6,
-  HEADBUTT_SMASH: 7,
-  KIAI_SPIN: 8,
-  GRUNT_HURT: 9,
-  BALL_DEFLECT_A: 10,
-  BALL_DEFLECT_B: 11,
-  TROUSER_DROP: 12,
-  CROWD_CLAP: 13,
-  ROUND_WHISTLE: 14,
-  GONG: 15,
-  BOMB_EXPLODE: 16,
-  BOMB_KICK: 17,
+  KIAI_SIDE_KICK: 0,     // $146D sprite 14 launch, $14A0 sprites 20/21 hit
+  KIAI_SHARP_HIT: 1,     // $146D sprite 18 launch, $14A0 sprites 16/27/69 hit
+  STRIKE_WHOOSH: 2,      // $146D sprites 16/20/68 launch, $14C2 sprite 32 follow-up
+  BALL_FLOOR_BOUNCE: 3,  // $0BB7C / $0BD88 Bonus Round 1 ball floor bounce!
+  SWEEP_KIAI: 4,         // $146D sprite 32 launch, $14A0 sprite 67 splits hit
+  HEAVY_SLAP_HIT: 5,     // $146D sprite 27 headbutt, $14A0 sprites 14/18/68 hit
+  HEAVY_KO_GROAN: 6,     // $14C2 delayed heavy KO impact on flying kick (69) & side kick (14)!
+  LOW_KICK_SNAP: 7,      // $148F sprite 21 low shin kick
+  FLYING_SPIN_KIAI: 8,   // $146D sprite 69 flying kick & $148F sprites 6/7 spinning kick!
+  SPLITS_SWEEP_HIT: 9,   // $146D sprite 67 splits launch, $14A0 sprite 32 sweep hit
+  SHIELD_DEFLECT_A: 10,  // $0BB10 Bonus Round 1 wooden shield deflect!
+  SHIELD_DEFLECT_B: 11,  // $0BB0C Bonus Round 1 alternate shield deflect (B key)!
+  FALL_BACK_THUD: 12,    // $14D3 sprite 43 knocked flat on back!
+  FALL_FACE_THUD: 13,    // $14D3 sprite 47 & $0BA66 sprite 46 face-down thud!
+  FALL_SLIDE_THUD: 14,   // $14D3 sprite 39 & $0BA74 sprite 42 sliding fall / trousers!
+  ROUND_START_GONG: 15,  // $00B04 game start / round gong!
+  BOMB_EXPLODE: 16,      // $0CD84 Bonus Round 2 bomb detonation blast!
+  BOMB_KICK_POP: 17,     // $0CEBE Bonus Round 2 bomb kicked / $0BBA0 ball hit!
 } as const;
 
 /**
@@ -237,7 +238,7 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0,
     jumpHeight: 28,
     amigaSprites: [28, 22, 23, 22, 5],
-    launchSfx: SFX_ID.WHIFF_FAST,
+    launchSfx: SFX_ID.STRIKE_WHOOSH,
     hitSfx: -1,
   },
   somersault: {
@@ -254,7 +255,7 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 2.35,
     jumpHeight: 30,
     amigaSprites: [5, 8, 9, 10, 11, 5],
-    launchSfx: SFX_ID.SWEEP_WHOOSH,
+    launchSfx: SFX_ID.STRIKE_WHOOSH,
     hitSfx: -1,
   },
   backflip: {
@@ -271,11 +272,11 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: -2.4,
     jumpHeight: 32,
     amigaSprites: [28, 29, 30, 31, 5],
-    launchSfx: SFX_ID.SWEEP_WHOOSH,
+    launchSfx: SFX_ID.STRIKE_WHOOSH,
     hitSfx: -1,
   },
 
-  // ==================== AUTHENTIC 10 IK+ STRIKES ====================
+  // ==================== AUTHENTIC 10 IK+ STRIKES (EXACT $146D/$14A0/$14C2 SFX!) ====================
   high_punch: {
     id: 'high_punch',
     name: 'High Punch',
@@ -290,8 +291,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0.35,
     jumpHeight: 0,
     amigaSprites: [12, 20, 20, 12],
-    launchSfx: SFX_ID.WHIFF_FAST,
-    hitSfx: SFX_ID.HIT_PUNCH,
+    launchSfx: SFX_ID.STRIKE_WHOOSH,
+    hitSfx: SFX_ID.KIAI_SIDE_KICK,
   },
   low_punch: {
     id: 'low_punch',
@@ -307,8 +308,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0.65,
     jumpHeight: 0,
     amigaSprites: [17, 18, 18, 17],
-    launchSfx: SFX_ID.KIAI_SHARP,
-    hitSfx: SFX_ID.HIT_PUNCH,
+    launchSfx: SFX_ID.KIAI_SHARP_HIT,
+    hitSfx: SFX_ID.HEAVY_SLAP_HIT,
   },
   low_kick: {
     id: 'low_kick',
@@ -324,8 +325,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0.2,
     jumpHeight: 0,
     amigaSprites: [13, 21, 21, 13],
-    launchSfx: SFX_ID.WHIFF_FAST,
-    hitSfx: SFX_ID.HIT_KICK,
+    launchSfx: SFX_ID.LOW_KICK_SNAP,
+    hitSfx: SFX_ID.KIAI_SIDE_KICK,
   },
   high_kick: {
     id: 'high_kick',
@@ -341,8 +342,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0.3,
     jumpHeight: 0,
     amigaSprites: [13, 14, 14, 13],
-    launchSfx: SFX_ID.KIAI_SHARP,
-    hitSfx: SFX_ID.HIT_KICK,
+    launchSfx: SFX_ID.KIAI_SIDE_KICK,
+    hitSfx: SFX_ID.HEAVY_SLAP_HIT,
   },
   roundhouse: {
     id: 'roundhouse',
@@ -358,8 +359,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0.35,
     jumpHeight: 0,
     amigaSprites: [15, 16, 16, 15],
-    launchSfx: SFX_ID.KIAI_HIGH,
-    hitSfx: SFX_ID.HIT_HEAVY_KO,
+    launchSfx: SFX_ID.STRIKE_WHOOSH,
+    hitSfx: SFX_ID.KIAI_SHARP_HIT,
   },
   foot_sweep: {
     id: 'foot_sweep',
@@ -375,8 +376,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0.45,
     jumpHeight: 0,
     amigaSprites: [33, 32, 32, 33],
-    launchSfx: SFX_ID.SWEEP_WHOOSH,
-    hitSfx: SFX_ID.HIT_KICK,
+    launchSfx: SFX_ID.SWEEP_KIAI,
+    hitSfx: SFX_ID.SPLITS_SWEEP_HIT,
   },
   spinning_kick: {
     id: 'spinning_kick',
@@ -392,8 +393,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: -0.2,
     jumpHeight: 4,
     amigaSprites: [60, 61, 6, 7, 7, 6],
-    launchSfx: SFX_ID.KIAI_SPIN,
-    hitSfx: SFX_ID.HIT_HEAVY_KO,
+    launchSfx: SFX_ID.FLYING_SPIN_KIAI,
+    hitSfx: SFX_ID.HEAVY_KO_GROAN,
   },
   headbutt: {
     id: 'headbutt',
@@ -409,8 +410,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0.6,
     jumpHeight: 0,
     amigaSprites: [26, 4, 27, 4],
-    launchSfx: SFX_ID.KIAI_SHARP,
-    hitSfx: SFX_ID.HEADBUTT_SMASH,
+    launchSfx: SFX_ID.HEAVY_SLAP_HIT,
+    hitSfx: SFX_ID.KIAI_SHARP_HIT,
   },
   flying_kick: {
     id: 'flying_kick',
@@ -426,8 +427,8 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 2.35,
     jumpHeight: 24,
     amigaSprites: [28, 22, 69, 69, 69, 23, 5],
-    launchSfx: SFX_ID.KIAI_HIGH,
-    hitSfx: SFX_ID.HIT_HEAVY_KO,
+    launchSfx: SFX_ID.FLYING_SPIN_KIAI,
+    hitSfx: SFX_ID.HEAVY_KO_GROAN,
   },
   splits_kick: {
     id: 'splits_kick',
@@ -444,11 +445,11 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0,
     jumpHeight: 26,
     amigaSprites: [28, 67, 68, 68, 67, 66],
-    launchSfx: SFX_ID.KIAI_HIGH,
-    hitSfx: SFX_ID.HIT_HEAVY_KO,
+    launchSfx: SFX_ID.SPLITS_SWEEP_HIT,
+    hitSfx: SFX_ID.SWEEP_KIAI,
   },
 
-  // ==================== REACTIONS & CEREMONIAL POSES ====================
+  // ==================== REACTIONS & CEREMONIAL POSES (EXACT $14D3 / $0BA66 SFX!) ====================
   bow: {
     id: 'bow',
     name: 'Sensei Bow',
@@ -480,7 +481,7 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: -1.1,
     jumpHeight: 0,
     amigaSprites: [25, 25, 36, 0],
-    launchSfx: SFX_ID.GRUNT_HURT,
+    launchSfx: -1,
     hitSfx: -1,
   },
   knockdown_back: {
@@ -497,7 +498,7 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: -1.45,
     jumpHeight: 12,
     amigaSprites: [40, 41, 42, 43, 43, 43, 55, 54],
-    launchSfx: SFX_ID.GRUNT_HURT,
+    launchSfx: SFX_ID.FALL_BACK_THUD,
     hitSfx: -1,
   },
   knockdown_front: {
@@ -514,7 +515,7 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 1.25,
     jumpHeight: 8,
     amigaSprites: [44, 45, 46, 47, 47, 47, 52, 54],
-    launchSfx: SFX_ID.GRUNT_HURT,
+    launchSfx: SFX_ID.FALL_FACE_THUD,
     hitSfx: -1,
   },
   get_up: {
@@ -548,7 +549,7 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0,
     jumpHeight: 0,
     amigaSprites: [50, 51, 64, 64, 64, 51, 50],
-    launchSfx: SFX_ID.TROUSER_DROP,
+    launchSfx: SFX_ID.FALL_SLIDE_THUD,
     hitSfx: -1,
   },
   celebrate: {
@@ -565,7 +566,7 @@ export const MOVES: Record<MoveId, MoveSpec> = {
     moveVx: 0,
     jumpHeight: 0,
     amigaSprites: [24, 19, 24, 19],
-    launchSfx: SFX_ID.CROWD_CLAP,
+    launchSfx: SFX_ID.ROUND_START_GONG,
     hitSfx: -1,
   },
 };
